@@ -277,7 +277,7 @@ async function iceConfig() {
   return { iceServers: servers, iceCandidatePoolSize: 4 };
 }
 
-const MQTT_BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+const MQTT_BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
 let mqttClient = null;
 function connectMqtt(onReady, will) {
   if (typeof mqtt === "undefined") { onReady(null); return; }
@@ -401,6 +401,7 @@ async function startGuest(code) {
 
 function startGuestRelay(code, fail, markDone) {
   const myGuestId = "g-" + Math.random().toString(36).slice(2, 12);
+  setStatus("Đang nối máy chủ trung chuyển dự phòng…");
   connectMqtt(client => {
     if (!client) { fail("Không kết nối được tới phòng " + code + ". Kiểm tra mã, chủ phòng phải đang mở xe và đã đóng tab cũ mở lại bản mới."); return; }
     client.subscribe(relayTopic(code, "host-will"), { qos: 0 });
@@ -409,6 +410,7 @@ function startGuestRelay(code, fail, markDone) {
         JSON.stringify({ from: myGuestId, msg }), { qos: 0 }); } catch (e) {}
     });
     client.subscribe(relayTopic(code, "to/" + myGuestId), { qos: 0 }, () => {
+      setStatus("Đã nối trung chuyển, đang chờ chủ phòng trả lời…");
       const hello = () => hostConn.send({ t: "hello", name: myName(), color: myColor, look: myLook });
       hello();
       const helloTimer = setInterval(() => { if (started) clearInterval(helloTimer); else hello(); }, 2000);
