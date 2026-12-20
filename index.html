@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Phòng Xem Phim Của Anh Phúc</title>
+<meta name="description" content="Game cozy multiplayer: cùng bạn bè ngồi trên một chiếc xe buýt đêm, đi lại, chat và xem YouTube chung trên TV.">
+<link rel="stylesheet" href="style.css?v=115">
+</head>
+<body>
+
+<!-- ===== LOBBY ===== -->
+<div id="lobby">
+  <div class="lobby-card">
+    <div class="lobby-bus" aria-hidden="true">
+      <svg viewBox="0 0 220 92" width="220" height="92">
+        <rect x="6" y="14" width="208" height="56" rx="14" fill="#1d3a4a"/>
+        <rect x="6" y="14" width="208" height="18" rx="9" fill="#f2b04e"/>
+        <rect x="16" y="38" width="34" height="20" rx="4" fill="#bfe3ea"/>
+        <rect x="58" y="38" width="34" height="20" rx="4" fill="#bfe3ea"/>
+        <rect x="100" y="38" width="34" height="20" rx="4" fill="#ffe9b8"/>
+        <rect x="142" y="38" width="34" height="20" rx="4" fill="#bfe3ea"/>
+        <rect x="184" y="38" width="20" height="32" rx="4" fill="#16303e"/>
+        <circle cx="48" cy="74" r="13" fill="#101820"/><circle cx="48" cy="74" r="6" fill="#8fa3ad"/>
+        <circle cx="172" cy="74" r="13" fill="#101820"/><circle cx="172" cy="74" r="6" fill="#8fa3ad"/>
+        <circle cx="212" cy="62" r="4" fill="#ffd97a"/>
+      </svg>
+    </div>
+    <h1>Phòng Xem Phim<br>Của Anh Phúc</h1>
+    <p class="tagline">Rạp phim 3D cùng bạn bè — chọn ghế, chat, voice và xem đồng bộ.</p>
+
+    <label class="fld"><span>Tên của anh/chị trong rạp</span>
+      <input id="nameInput" maxlength="16" placeholder="Ví dụ: Phúc" autocomplete="off">
+    </label>
+
+    <div class="custom-box">
+      <div class="custom-head"><span>Nhân vật của anh/chị</span>
+        <button id="randomLookBtn" type="button">Ngẫu nhiên</button></div>
+      <div class="preview-sticky"><canvas id="previewCanvas" width="240" height="240" aria-label="Xem trước nhân vật"></canvas></div>
+      <div class="gender-row" role="group" aria-label="Giới tính nhân vật">
+        <button id="genderMaleBtn" type="button">Nam</button>
+        <button id="genderFemaleBtn" type="button">Nữ</button>
+      </div>
+      <div class="custom-grid">
+        <label><span>Kiểu tóc</span><select id="hairStyleSel">
+          <option value="short">Tóc ngắn</option><option value="long">Tóc dài</option>
+          <option value="bun">Búi tóc</option><option value="spiky">Tóc dựng</option>
+          <option value="twintails">Hai bím</option><option value="buzz">Cắt sát</option>
+        </select></label>
+        <label><span>Khuôn mặt</span><select id="faceSel">
+          <option value="smile">Cười hiền</option><option value="happy">Vui vẻ</option>
+          <option value="sleepy">Ngái ngủ</option><option value="cat">Mèo con</option>
+          <option value="surprised">Ngạc nhiên</option>
+        </select></label>
+        <label><span>Trang phục</span><select id="outfitSel"></select></label>
+        <label><span>Phụ kiện</span><select id="accessorySel">
+          <option value="none">Không</option><option value="glasses">Kính cận</option>
+          <option value="sunglasses">Kính râm</option><option value="cap">Mũ lưỡi trai</option>
+          <option value="headphones">Tai nghe</option><option value="bow">Nơ</option>
+          <option value="flower">Hoa cài tóc</option>
+        </select></label>
+      </div>
+      <div class="fld"><span>Màu da</span><div id="skinRow" class="swatch-row"></div></div>
+      <div class="fld"><span>Màu tóc</span><div id="hairRow" class="swatch-row"></div></div>
+      <div class="fld"><span>Màu áo</span><div id="colorRow" class="swatch-row"></div></div>
+      <div class="fld"><span>Màu quần</span><div id="pantsRow" class="swatch-row"></div></div>
+    </div>
+
+    <button id="createBtn" class="btn primary">Tạo phòng mới</button>
+
+    <div class="join-row">
+      <input id="codeInput" maxlength="5" placeholder="MÃ PHÒNG" autocomplete="off" autocapitalize="characters">
+      <button id="joinBtn" class="btn">Vào phòng</button>
+    </div>
+
+    <button id="soloBtn" class="btn ghost">Vào rạp một mình để xem thử</button>
+    <p id="lobbyStatus" class="status"></p>
+    <p class="note">Miễn phí, không cần tài khoản. Gửi mã phòng hoặc link cho bạn bè là vào cùng rạp xem phim.<br>Bản v115 · vào phòng nhanh</p>
+  </div>
+</div>
+
+<!-- ===== GAME ===== -->
+<div id="game" hidden>
+  <div id="gl"></div>
+  <div id="labels"></div>
+
+  <div id="tvWrap">
+    <div id="tvScreen">
+      <div id="yt"></div>
+      <video id="hlsVideo" hidden playsinline crossorigin="anonymous"></video>
+      <div id="tvBuffering" hidden>Đang tải phim…</div>
+      <div id="tvPlaceholder">
+        <div class="tv-ph-title">TV CHUNG</div>
+        <div class="tv-ph-sub">Dán link YouTube để cả rạp cùng xem</div>
+        <button id="tvOpenBtn" class="btn small primary">Mở video</button>
+      </div>
+    </div>
+    <div id="tvBar">
+      <button id="cinemaBtn" title="Xem lớn như rạp phim">Rạp phim</button>
+      <button id="tvLinkBtn" title="Quản lí trình xem">Quản lí</button>
+      <button id="ambBtn">Tiếng mưa</button>
+    </div>
+  </div>
+
+  <div id="vignette"></div>
+  <div id="topbar">
+    <button id="roomChip" title="Chạm để chép link mời bạn">Phòng <b id="roomCode">—</b></button>
+    <span id="playerCount"></span>
+    <span class="spacer"></span>
+    <button id="sceneBtn">Đêm mưa</button>
+    <button id="leaveBtn">Xuống xe</button>
+  </div>
+
+  <div id="journeyBar">
+    <div id="journeyText">Quy Nhơn → Sông Cầu</div>
+    <div id="journeyTrack"><div id="journeyFill"></div><div id="journeyDots"></div></div>
+    <button id="ticketBtn" title="Vé kỷ niệm">Vé</button>
+  </div>
+  <div id="stampPop" hidden></div>
+
+
+  <div id="cinemaUi" hidden>
+    <div id="cinemaRail">
+      <button data-rail="queue"><span class="ic">☰</span><span>Hàng chờ</span></button>
+            <button data-rail="voice"><span class="ic">🎙</span><span>Voice</span></button>
+      <button data-rail="sound"><span class="ic">♪</span><span>Âm thanh</span></button>
+      <button data-rail="full"><span class="ic">⛶</span><span>Toàn màn</span></button>
+      <button data-rail="room"><span class="ic">⧉</span><span>Mã phòng</span></button>
+    </div>
+    <div id="cinemaCamBar">
+      <button data-cam="toanrap">Toàn rạp</button>
+      <button data-cam="trucdien">Trực diện</button>
+      <button data-cam="manhinh">Màn hình</button>
+      <button data-cam="ghetoi" class="active">Ghế tôi</button>
+    </div>
+  </div>
+
+
+  <div id="cinemaScene" hidden>
+    <div id="sceneHead">
+      <div id="sceneTitle">Chuyến Xe <span>Đêm</span><small>HAY HƠN KHI XEM CÙNG NHAU</small></div>
+      <button id="sceneExit">Rời phòng</button>
+    </div>
+    <div id="scene3dWrap"><div id="scene3d"></div><div id="scene3dLabels"></div><div id="scene3dOverlay"></div></div>
+    <div id="sceneScreen"></div>
+    <div id="sceneSeats"></div>
+    <div id="sceneRail">
+      <button data-rail="queue"><span class="ic">☰</span><span>Hàng chờ</span></button>
+            <button data-rail="voice"><span class="ic">🎙</span><span>Voice</span></button>
+      <button data-rail="sound"><span class="ic">♪</span><span>Âm thanh</span></button>
+      <button data-rail="full"><span class="ic">⛶</span><span>Toàn màn</span></button>
+      <button data-rail="room"><span class="ic">⧉</span><span>Mã phòng</span></button>
+    </div>
+    <div id="sceneControls"></div>
+    <div id="sceneCamBar">
+      <button data-view="toanrap"><span class="ic">▦</span><span>Toàn rạp</span></button>
+      <button data-view="trucdien"><span class="ic">▣</span><span>Trực diện</span></button>
+      <button data-view="tumanhinh"><span class="ic">◉</span><span>Từ màn hình</span></button>
+      <button data-view="choncho"><span class="ic">⊞</span><span>Chọn chỗ</span></button>
+      <button data-view="ghetoi" class="active"><span class="ic">▥</span><span>Ghế của tôi</span></button>
+      <button id="ctrlBtn"><span class="ic">⚙</span><span>Điều khiển</span></button>
+    </div>
+    <div id="seatMap" hidden><div class="sm-card"><div class="sm-head"><b>Chọn chỗ</b><button id="smClose">✕</button></div><div class="sm-screen">MÀN HÌNH</div><div id="smGrid"></div><div class="sm-legend"><span><i class="sm-free"></i>Trống</span><span><i class="sm-mine"></i>Ghế của bạn</span><span><i class="sm-taken"></i>Có người</span></div></div></div>
+    <div id="seatPill">Ghế của bạn</div>
+    <div id="sceneChat"></div>
+  </div>
+
+  <div id="chatLog"></div>
+
+  <div id="joy"><div id="joyKnob"></div></div>
+
+  <div id="actions">
+    <button id="sitBtn" class="act wide">Ngồi</button>
+    <button class="act emote" data-emote="wave">Vẫy</button>
+    <button class="act emote" data-emote="heart">♥</button>
+    <button class="act emote" data-emote="sleep">Ngủ</button>
+  </div>
+
+  <form id="chatForm">
+    <input id="chatInput" maxlength="120" placeholder="Nhắn gì đó với cả rạp…" autocomplete="off">
+    <button type="submit" class="btn small primary">Gửi</button>
+  </form>
+
+  <div id="playerBar" hidden>
+    <div id="pbTitle">Chưa có video nào</div>
+    <div class="pb-row">
+      <button id="pbBack" class="pb-btn" title="Lùi 10 giây">−10s</button>
+      <button id="pbPlay" class="pb-btn main" title="Phát / tạm dừng">Phát</button>
+      <button id="pbFwd" class="pb-btn" title="Tới 10 giây">+10s</button>
+      <button id="pbNext" class="pb-btn" title="Video tiếp theo trong hàng đợi">Tiếp</button>
+      <span id="pbTime">0:00 / 0:00</span>
+    </div>
+    <input id="pbSeek" type="range" min="0" max="1000" value="0" step="1">
+    <div class="pb-row">
+      <button id="pbManage" class="pb-btn">Hàng đợi</button>
+      <button id="pbStop" class="pb-btn">Tắt phim</button>
+      <button id="pbFull" class="pb-btn">Toàn màn</button>
+      <button id="pbExit" class="pb-btn">Thoát rạp</button>
+    </div>
+  </div>
+
+  <div id="ticketSheet" hidden>
+    <div class="sheet-card ticket-card">
+      <div class="sheet-head"><h2>Vé Chuyến Xe Đêm</h2>
+        <button id="ticketCloseBtn" class="btn ghost">Đóng</button></div>
+      <p class="ticket-route">Quy Nhơn → Đà Lạt · ghế cạnh cửa sổ</p>
+      <div id="ticketStamps"></div>
+      <p class="ticket-note">Mỗi trạm xe dừng, vé được đóng một dấu kỷ niệm.</p>
+    </div>
+  </div>
+
+  <div id="tvSheet" hidden>
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <h2>Quản lí trình xem</h2>
+        <button id="tvCloseBtn" class="btn ghost">Đóng</button>
+      </div>
+      <div id="nowTitle">Chưa có video nào đang phát</div>
+
+      <div class="ctl-row ctl-transport" hidden>
+        <button id="ctlBack" class="btn">−10s</button>
+        <button id="ctlPlay" class="btn primary">Phát</button>
+        <button id="ctlFwd" class="btn">+10s</button>
+        <button id="ctlNext" class="btn">Tiếp theo</button>
+        <button id="ctlStop" class="btn">Tắt phim</button>
+      </div>
+      <div class="seek-row" hidden>
+        <span id="timeCur">0:00</span>
+        <input id="seekRange" type="range" min="0" max="1000" value="0" step="1">
+        <span id="timeDur">0:00</span>
+      </div>
+      <div class="ctl-row sliders">
+        <label>Âm lượng máy này
+          <input id="volRange" type="range" min="0" max="100" value="100">
+        </label>
+        <label>Tốc độ cả phòng
+          <select id="rateSel">
+            <option value="0.5">0,5×</option>
+            <option value="0.75">0,75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1,25×</option>
+            <option value="1.5">1,5×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="movieOptions"></div>
+
+      <h3>Thêm video</h3>
+      <input id="tvUrl" placeholder="Dán link YouTube…" autocomplete="off">
+      <div class="sheet-row">
+        <button id="tvPlayBtn" class="btn primary">Phát ngay</button>
+        <button id="tvQueueBtn" class="btn">Thêm vào hàng đợi</button>
+        <button id="tvSampleBtn" class="btn">Nhạc lofi mẫu</button>
+      </div>
+
+      <h3>Tìm phim</h3>
+      <div class="sheet-row">
+        <input id="vsmovQ" placeholder="Tên phim…" autocomplete="off" style="flex:1;min-width:0">
+        <button id="vsmovSearchBtn" class="btn primary">Tìm</button>
+      </div>
+      <div id="vsmovResults"></div>
+      <div id="vsmovEpisodes"></div>
+
+      <h3>Hàng đợi của cả phòng <span id="queueCount"></span></h3>
+      <div id="queueList" class="video-list"></div>
+
+      <h3>Đã xem gần đây trên máy này</h3>
+      <div id="historyList" class="video-list"></div>
+
+      <p class="note">Phát, tạm dừng, tua, tốc độ và hàng đợi đồng bộ cho cả phòng. Âm lượng chỉnh riêng từng máy. Trên điện thoại, mỗi người chạm vào TV một lần để bật tiếng; video bị chủ kênh cấm nhúng sẽ không phát được.</p>
+    </div>
+  </div>
+
+  <div id="toast" hidden></div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js"></script>
+<script type="module" src="app.js?v=115"></script>
+<div id="roomPanel" hidden><div class="rp-card"><h3>Mã phòng</h3><div id="rpCode">—</div><button id="rpCopyCode">Copy mã</button><button id="rpCopyLink">Copy link mời</button><button id="rpClose">Đóng</button></div></div>
+</body>
+</html>

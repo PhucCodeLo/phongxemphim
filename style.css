@@ -1,0 +1,729 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b1220;color:#f3ead8;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+button{font:inherit;cursor:pointer}
+input{font:inherit}
+
+/* ---------- Lobby ---------- */
+#lobby{position:fixed;inset:0;overflow-y:auto;display:flex;align-items:flex-start;justify-content:center;
+  padding:18px 14px calc(18px + env(safe-area-inset-bottom));background:#0b1220}
+.lobby-card{width:100%;max-width:420px;background:#13202f;border:1px solid #24405a;border-radius:20px;
+  padding:22px 20px 18px;text-align:center}
+.lobby-bus{display:flex;justify-content:center;margin-bottom:6px}
+h1{margin:4px 0 6px;font-size:30px;letter-spacing:.2px;color:#ffd97a}
+.tagline{margin:0 0 18px;color:#b9c9d4;font-size:14.5px;line-height:1.5}
+.fld{display:block;text-align:left;margin-bottom:14px}
+.fld>span{display:block;font-size:13px;color:#9fb4c2;margin-bottom:6px}
+.fld input{width:100%;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid #2c4a63;
+  background:#0e1a28;color:#f3ead8;font-size:16px;outline:none}
+.fld input:focus{border-color:#f2b04e}
+.swatch-row{display:flex;gap:8px;flex-wrap:wrap}
+.custom-box{text-align:left;background:#0e1a28;border:1px solid #24405a;border-radius:16px;
+  padding:14px 14px 4px;margin-bottom:16px}
+.custom-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.custom-head span{font-size:14px;font-weight:700;color:#ffd97a}
+.custom-head button{padding:7px 12px;border-radius:999px;border:1px solid #2c4a63;
+  background:#1a2f42;color:#f3ead8;font-size:13px;font-weight:600}
+.preview-sticky{position:sticky;top:8px;z-index:6;background:#0e1a28;border:1px solid #24405a;
+  border-radius:14px;padding:4px 0 0;margin:0 auto 12px;width:196px;max-width:100%;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+#previewCanvas{display:block;margin:0 auto;width:152px;height:152px;max-width:100%}
+.gender-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:12px}
+.gender-row button{padding:11px;border-radius:11px;border:1px solid #2c4a63;background:#13202f;
+  color:#9fb4c2;font-weight:700;font-size:15px}
+.gender-row button.sel{background:#f2b04e;border-color:#f2b04e;color:#23180a}
+.custom-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.custom-grid label{display:block;min-width:0}
+.custom-grid label>span{display:block;font-size:12.5px;color:#9fb4c2;margin-bottom:5px}
+.custom-grid select{width:100%;min-width:0;padding:10px;border-radius:10px;border:1px solid #2c4a63;
+  background:#13202f;color:#f3ead8;font-size:14.5px;outline:none}
+.custom-box .fld{margin-bottom:12px}
+.custom-box .swatch{width:32px;height:32px}
+.swatch{width:38px;height:38px;border-radius:50%;border:3px solid transparent;padding:0}
+.swatch.sel{border-color:#ffd97a;transform:scale(1.08)}
+.btn{padding:12px 16px;border-radius:12px;border:1px solid #2c4a63;background:#1a2f42;color:#f3ead8;font-weight:600}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:#f2b04e;border-color:#f2b04e;color:#23180a}
+.btn.ghost{background:transparent;border-color:transparent;color:#9fb4c2;font-weight:500}
+.btn.small{padding:9px 14px;font-size:14px}
+#createBtn{width:100%;font-size:16px;padding:14px}
+.join-row{display:flex;gap:10px;margin-top:12px}
+.join-row input{flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid #2c4a63;background:#0e1a28;
+  color:#f3ead8;font-size:16px;text-align:center;letter-spacing:3px;text-transform:uppercase;outline:none}
+.join-row input:focus{border-color:#f2b04e}
+#soloBtn{width:100%;margin-top:8px}
+.status{min-height:20px;margin:8px 0 0;color:#ffd97a;font-size:14px}
+.note{margin:10px 0 0;color:#7e95a6;font-size:12.5px;line-height:1.5}
+
+/* ---------- Game ---------- */
+#game{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
+#gl{position:absolute;inset:0}
+#gl canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.plabel{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:flex;flex-direction:column;
+  align-items:center;gap:4px;will-change:transform}
+.pname{padding:3px 11px;border-radius:999px;background:rgba(20,32,44,.78);color:#f3ead8;
+  font-size:12.5px;font-weight:700;white-space:nowrap}
+.plabel.me .pname{background:rgba(242,176,78,.94);color:#23180a}
+.pbubble{max-width:200px;padding:7px 11px;border-radius:14px;background:rgba(255,252,244,.96);color:#26313c;
+  font-size:13.5px;line-height:1.35;text-align:center;word-break:break-word}
+
+#topbar{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;flex-wrap:wrap;
+  align-items:center;gap:6px;z-index:20;pointer-events:none}
+@media (max-width:430px){#playerCount{display:none}#topbar button{font-size:12.5px;padding:7px 10px}}
+#topbar>*{pointer-events:auto}
+#topbar button{padding:8px 11px;border-radius:999px;border:1px solid rgba(255,217,122,.35);white-space:nowrap;
+  background:rgba(13,24,38,.88);color:#f3ead8;font-size:13px;font-weight:600}
+#roomChip b{color:#ffd97a;letter-spacing:2px}
+#playerCount{font-size:13px;color:#cfe0ea;background:rgba(13,24,38,.7);padding:7px 9px;border-radius:999px;white-space:nowrap}
+.spacer{flex:1}
+
+#chatLog{position:absolute;top:calc(56px + env(safe-area-inset-top));left:8px;z-index:15;max-width:72%;
+  display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.chat-line{background:rgba(13,24,38,.72);border-radius:10px;padding:5px 9px;font-size:13px;line-height:1.35;
+  color:#e8f0f4;word-break:break-word}
+.chat-line b{color:#ffd97a}
+
+/* TV */
+#tvWrap{position:absolute;z-index:10;pointer-events:none}
+#tvScreen{position:relative;width:100%;height:100%;background:#05090f;border:3px solid #2a1f14;
+  border-radius:10px;overflow:hidden;pointer-events:auto;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#yt,#yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#tvPlaceholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;background:#101d2b;text-align:center;padding:6px;overflow:hidden}
+.tv-ph-title{font-weight:800;letter-spacing:3px;color:#ffd97a;font-size:13px}
+.tv-ph-sub{color:#9fb4c2;font-size:11.5px;line-height:1.3;margin-bottom:2px}
+#tvPlaceholder .btn.small{padding:6px 13px;font-size:13px}
+#tvBar{display:flex;gap:6px;justify-content:center;margin-top:5px;pointer-events:auto}
+#tvBar button{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,217,122,.4);
+  background:rgba(13,24,38,.9);color:#f3ead8;font-size:12.5px;font-weight:600}
+#tvWrap.expanded{position:fixed;inset:0;z-index:40;background:rgba(5,9,15,.94);display:flex;
+  flex-direction:column;align-items:center;justify-content:center;padding:14px;pointer-events:auto}
+#tvWrap.expanded #tvScreen{width:min(96vw,calc(82vh*16/9));height:auto;aspect-ratio:16/9}
+
+/* Joystick */
+#joy{position:absolute;left:16px;bottom:calc(84px + env(safe-area-inset-bottom));width:112px;height:112px;
+  border-radius:50%;background:rgba(19,32,47,.55);border:2px solid rgba(243,234,216,.28);z-index:20;touch-action:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;
+  background:rgba(242,176,78,.92);border:2px solid #ffe1a3;transform:translate(-50%,-50%)}
+
+#actions{position:absolute;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:20;
+  display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.act{min-width:56px;height:48px;padding:0 8px;border-radius:15px;border:1px solid rgba(243,234,216,.3);
+  background:rgba(19,32,47,.82);color:#f3ead8;font-weight:700;font-size:13.5px;white-space:nowrap}
+.act:active{background:#f2b04e;color:#23180a}
+.act.wide{grid-column:1/-1}
+
+#chatForm{position:absolute;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:25;
+  display:flex;gap:8px}
+#chatInput{flex:1;min-width:0;padding:12px 14px;border-radius:999px;border:1px solid #2c4a63;
+  background:rgba(14,26,40,.94);color:#f3ead8;font-size:15px;outline:none}
+#chatInput:focus{border-color:#f2b04e}
+#chatForm .btn{border-radius:999px}
+
+/* TV sheet */
+#tvSheet{position:fixed;inset:0;z-index:50;background:rgba(5,9,15,.72);display:flex;
+  align-items:flex-end;justify-content:center;padding:14px}
+.sheet-card{width:100%;max-width:460px;background:#13202f;border:1px solid #24405a;border-radius:18px;padding:18px}
+.sheet-card h2{margin:0 0 6px;font-size:19px;color:#ffd97a}
+.sheet-card p{margin:0 0 12px;color:#b9c9d4;font-size:14px;line-height:1.5}
+.sheet-card input{width:100%;min-width:0;padding:12px;border-radius:12px;border:1px solid #2c4a63;
+  background:#0e1a28;color:#f3ead8;font-size:15px;outline:none;margin-bottom:12px}
+.sheet-row{display:flex;gap:8px;flex-wrap:wrap}
+
+#toast{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);
+  z-index:60;background:rgba(13,24,38,.94);border:1px solid rgba(255,217,122,.45);color:#f3ead8;
+  padding:10px 16px;border-radius:999px;font-size:14px;max-width:92vw;text-align:center}
+
+@media (min-width:760px){
+  #chatForm{left:50%;right:auto;transform:translateX(-50%);width:520px}
+  #chatLog{max-width:360px}
+}
+
+/* ---------- Cinema mode + player manager ---------- */
+#game.cinema #joy,#game.cinema #actions,#game.cinema #labels,#game.cinema #chatLog,
+#game.cinema #sceneBtn,#game.cinema #leaveBtn,#game.cinema #tvBar{display:none!important}
+#game.cinema #chatForm{bottom:calc(12px + env(safe-area-inset-bottom))}
+#playerBar{position:absolute;left:10px;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:45;
+  background:rgba(13,24,38,.94);border:1px solid rgba(255,217,122,.4);border-radius:16px;padding:10px 12px}
+#pbTitle{font-weight:700;font-size:14px;color:#ffd97a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
+.pb-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pb-btn{padding:9px 12px;border-radius:10px;border:1px solid #2c4a63;background:#1a2f42;color:#f3ead8;
+  font-weight:700;font-size:13.5px;white-space:nowrap}
+.pb-btn.main{background:#f2b04e;border-color:#f2b04e;color:#23180a;min-width:84px}
+#pbTime{margin-left:auto;font-size:13px;color:#cfe0ea;font-variant-numeric:tabular-nums;white-space:nowrap}
+#pbSeek{width:100%;margin:9px 0 8px;accent-color:#f2b04e;height:26px}
+@media (min-width:760px){#playerBar{left:50%;right:auto;transform:translateX(-50%);width:640px}}
+
+.sheet-card{max-height:88vh;overflow-y:auto}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-head h2{margin:0}
+#nowTitle{margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:#0e1a28;border:1px solid #24405a;
+  color:#ffd97a;font-weight:700;font-size:14.5px;line-height:1.4}
+.sheet-card h3{margin:18px 0 8px;font-size:15px;color:#f3ead8}
+.sheet-card h3 span{color:#9fb4c2;font-weight:500;font-size:13px}
+.ctl-row{display:flex;gap:8px;flex-wrap:wrap}
+.ctl-row .btn{flex:1;min-width:70px;padding:11px 8px}
+.seek-row{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:13px;color:#cfe0ea;
+  font-variant-numeric:tabular-nums}
+.seek-row input{flex:1;min-width:0;accent-color:#f2b04e;height:28px}
+.ctl-row.sliders{margin-top:6px}
+.ctl-row.sliders label{flex:1;min-width:140px;font-size:13px;color:#9fb4c2;display:flex;flex-direction:column;gap:5px}
+.ctl-row.sliders input[type=range]{width:100%;accent-color:#f2b04e;height:28px}
+.ctl-row.sliders select{padding:10px;border-radius:10px;border:1px solid #2c4a63;background:#0e1a28;
+  color:#f3ead8;font-size:15px}
+.video-list{display:flex;flex-direction:column;gap:8px}
+.video-empty{color:#7e95a6;font-size:13.5px;padding:8px 2px}
+.video-item{display:flex;gap:10px;align-items:center;background:#0e1a28;border:1px solid #24405a;
+  border-radius:12px;padding:8px}
+.video-item img{width:76px;height:43px;object-fit:cover;border-radius:8px;flex:none;background:#05090f}
+.video-meta{flex:1;min-width:0}
+.video-title{font-size:13.5px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+.video-by{font-size:12px;color:#7e95a6;margin-top:2px}
+.video-actions{display:flex;flex-direction:column;gap:5px;flex:none}
+.video-actions button{padding:6px 10px;border-radius:8px;border:1px solid #2c4a63;background:#1a2f42;
+  color:#f3ead8;font-size:12.5px;font-weight:700;white-space:nowrap}
+.video-actions button.primary{background:#f2b04e;border-color:#f2b04e;color:#23180a}
+
+/* Cinema v13: full-width 16:9 screen, compact controls */
+#tvWrap.cinema-screen{position:fixed;left:0;right:0;top:calc(50px + env(safe-area-inset-top));
+  width:100%;aspect-ratio:16/9;z-index:30;background:#000;pointer-events:auto;
+  box-shadow:0 14px 34px rgba(0,0,0,.55)}
+#tvWrap.cinema-screen #tvScreen{border:none;border-radius:0}
+#game.cinema #topbar{padding:8px 10px}
+#game.cinema #roomChip{font-size:13px;padding:7px 12px}
+#playerBar{-webkit-text-size-adjust:100%;text-size-adjust:100%;
+  left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));padding:9px 10px;border-radius:14px}
+#pbTitle{font-size:13px;margin-bottom:7px}
+.pb-row{display:grid;gap:6px;flex-wrap:initial}
+#playerBar .pb-row:nth-child(2){grid-template-columns:repeat(4,minmax(0,1fr))}
+#playerBar .pb-row:nth-child(4){grid-template-columns:repeat(3,minmax(0,1fr))}
+.pb-btn{padding:9px 4px;font-size:13px;border-radius:9px;min-width:0}
+.pb-btn.main{min-width:0}
+#pbTime{grid-column:1/-1;margin:0;text-align:right;font-size:12px}
+#pbSeek{margin:5px 0 7px;height:22px}
+#game.cinema #chatForm{-webkit-text-size-adjust:100%;text-size-adjust:100%;
+  left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));gap:6px}
+#game.cinema #chatInput{padding:10px 14px;font-size:14px;min-width:0}
+#game.cinema #chatForm .btn{padding:10px 16px;font-size:14px;flex:none}
+@media (min-width:760px){#tvWrap.cinema-screen{left:50%;right:auto;transform:translateX(-50%);
+  width:min(96vw,calc(62vh*16/9))}}
+
+/* Cinema v14: screen + controls + chat stacked as one column */
+#playerBar{top:calc(58px + env(safe-area-inset-top) + 56.25vw);bottom:auto}
+#game.cinema #chatForm{top:calc(58px + env(safe-area-inset-top) + 56.25vw + 186px);bottom:auto}
+@media (min-width:760px){
+  #playerBar{top:auto;bottom:calc(74px + env(safe-area-inset-bottom))}
+  #game.cinema #chatForm{top:auto;bottom:calc(12px + env(safe-area-inset-bottom))}
+}
+
+/* HUD v15: compact, no font inflation */
+#game{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#topbar button{font-size:13px;padding:8px 12px}
+#actions .act{font-size:13.5px;padding:11px 14px}
+#tvBar button{font-size:13px;padding:9px 14px}
+#chatInput{font-size:14px}
+
+#vignette{position:absolute;inset:0;z-index:5;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 42%, transparent 52%, rgba(2,6,12,.42) 100%)}
+
+/* Journey + ticket v20 */
+#journeyBar{position:absolute;left:10px;right:10px;top:calc(56px + env(safe-area-inset-top));z-index:20;
+  display:flex;align-items:center;gap:10px;background:rgba(13,24,38,.78);border:1px solid rgba(255,217,122,.28);
+  border-radius:999px;padding:7px 8px 7px 14px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#journeyText{font-size:12.5px;font-weight:700;color:#f3ead8;white-space:nowrap}
+#journeyTrack{position:relative;flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.16);min-width:40px}
+#journeyFill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:#f2b04e}
+#journeyDots{position:absolute;inset:0}
+#journeyDots i{position:absolute;top:50%;width:8px;height:8px;border-radius:50%;background:#41586c;
+  transform:translate(-50%,-50%);border:1.5px solid rgba(255,255,255,.35)}
+#journeyDots i.done{background:#f2b04e}
+#ticketBtn{flex:none;padding:7px 13px;border-radius:999px;border:1px solid rgba(255,217,122,.5);
+  background:#f2b04e;color:#23180a;font-weight:800;font-size:12.5px}
+#game.cinema #journeyBar{display:none}
+#ticketSheet{position:fixed;inset:0;z-index:55;background:rgba(5,9,15,.72);display:flex;
+  align-items:flex-end;justify-content:center;padding:14px}
+#ticketSheet[hidden]{display:none}
+.ticket-card{background:#f3ead8;color:#2b2118;border:none}
+.ticket-card h2{color:#2b2118}
+.ticket-route{color:#6b5a44!important;font-weight:700}
+#ticketStamps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.stamp{aspect-ratio:1;border-radius:50%;border:2.5px dashed #b8a888;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px;color:#a08c6a;font-size:12px;font-weight:800;text-align:center;padding:6px}
+.stamp.got{border:2.5px solid #c2452d;color:#c2452d;transform:rotate(-7deg);background:rgba(194,69,45,.07)}
+.stamp small{font-size:10px;font-weight:600}
+.ticket-note{color:#6b5a44!important;font-size:13px!important;margin:0!important}
+#stampPop{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) rotate(-9deg);z-index:65;
+  border:3.5px solid #e86a4e;color:#ffb59d;background:rgba(60,20,12,.55);border-radius:50%;
+  width:128px;height:128px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-weight:900;font-size:17px;text-align:center;pointer-events:none;
+  animation:stampIn .45s cubic-bezier(.2,2.2,.4,1)}
+#stampPop[hidden]{display:none}
+#stampPop small{font-size:11px;font-weight:700}
+@keyframes stampIn{from{transform:translate(-50%,-50%) rotate(-9deg) scale(2.4);opacity:0}
+  to{transform:translate(-50%,-50%) rotate(-9deg) scale(1);opacity:1}}
+
+#toast{top:calc(112px + env(safe-area-inset-top))}
+
+/* VSMov v21 */
+#embedFrame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#embedFrame[hidden]{display:none}
+#vsmovResults{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.vsmov-card{background:#0e1a28;border:1px solid #24405a;border-radius:12px;overflow:hidden;
+  padding:0;text-align:left;color:#f3ead8}
+.vsmov-card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#1a2f42}
+.vsmov-card span{display:block;padding:7px 8px;font-size:12px;font-weight:700;line-height:1.35}
+.vsmov-card small{display:block;padding:0 8px 8px;color:#9fb4c2;font-size:11px}
+#vsmovEpisodes{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+#vsmovEpisodes:empty{margin:0}
+.ep-btn{padding:9px 13px;border-radius:10px;border:1px solid #2c4a63;background:#1a2f42;
+  color:#f3ead8;font-weight:700;font-size:13px}
+.ep-head{width:100%;font-weight:800;color:#ffd97a;font-size:14px}
+
+#hlsVideo{position:absolute;inset:0;width:100%;height:100%;background:#000;object-fit:contain}
+#hlsVideo[hidden]{display:none}
+#hlsVideo::cue{background:rgba(0,0,0,.72);color:#fff;font-size:15px}
+
+#tvBuffering{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;
+  background:rgba(5,9,15,.72);color:#ffd97a;font-weight:800;font-size:13px;
+  padding:8px 14px;border-radius:999px;pointer-events:none}
+#tvBuffering[hidden]{display:none}
+
+#movieOptions{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:12px}
+#movieOptions:empty{margin:0}
+#movieOptions .opt-label{width:100%;font-weight:800;color:#ffd97a;font-size:13px}
+#movieOptions select{padding:9px;border-radius:10px;border:1px solid #2c4a63;background:#1a2f42;color:#f3ead8}
+.ep-btn.active{background:#f2b04e;color:#23180a;border-color:#f2b04e}
+
+/* Cinema PC fix v26: panel centered, not pushed off-screen */
+#playerBar .pb-row:nth-child(4){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (min-width:760px){
+  #playerBar{left:50%;right:auto;transform:translateX(-50%);width:min(680px,94vw)}
+  #game.cinema #chatForm{left:50%;right:auto;transform:translateX(-50%);width:min(680px,94vw)}
+}
+
+/* Expanded cinema v28: screen reserves room for controls, controls auto-hide */
+#tvWrap.expanded{align-items:flex-start;padding-top:8px}
+#tvWrap.expanded #tvScreen{width:min(98vw,calc((100dvh - 222px)*16/9))}
+#game.expanded #chatForm,#game.expanded #topbar{display:none!important}
+#game.expanded #playerBar{bottom:calc(8px + env(safe-area-inset-bottom));
+  transition:opacity .35s ease,transform .35s ease}
+#game.expanded.controls-hidden #playerBar{opacity:0;pointer-events:none;transform:translate(-50%,16px)}
+@media (max-width:759px){
+  #game.expanded.controls-hidden #playerBar{transform:translateY(16px)}
+}
+
+#tvSheet{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* Cinema cabin UI v32: side rail + camera bar, XemCungNhau-style layout */
+#cinemaUi{position:fixed;inset:0;z-index:18;pointer-events:none;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%}
+#cinemaRail{position:absolute;right:8px;top:50%;transform:translateY(-58%);
+  display:flex;flex-direction:column;gap:7px}
+#cinemaRail button,#cinemaCamBar button{pointer-events:auto;cursor:pointer;
+  background:rgba(16,24,38,.88);color:#f3ead8;border:1px solid rgba(255,181,157,.35);
+  border-radius:13px;padding:9px 6px;font-size:12.5px;font-weight:700;
+  min-width:64px;backdrop-filter:blur(4px)}
+#cinemaRail button:active,#cinemaCamBar button:active{transform:scale(.96)}
+#cinemaCamBar{position:absolute;left:50%;transform:translateX(-50%);
+  bottom:calc(74px + env(safe-area-inset-bottom));display:flex;gap:7px;
+  max-width:96vw}
+#cinemaCamBar button{flex:1;min-width:0;padding:10px 4px;white-space:nowrap}
+#cinemaCamBar button.active{background:#7a2e3a;border-color:#ffb59d;color:#fff}
+#game.cinema-cabin #actions{bottom:calc(150px + env(safe-area-inset-bottom))}
+#game.cinema-cabin #joy{bottom:calc(150px + env(safe-area-inset-bottom))}
+@media (min-width:760px){
+  #cinemaRail{right:18px}
+  #cinemaRail button{min-width:84px;padding:12px 8px;font-size:13.5px}
+  #cinemaCamBar{bottom:96px}
+  #cinemaCamBar button{min-width:104px;padding:12px 10px}
+}
+
+/* Dedicated cinema scene v33 (XemCungNhau-style hall, no 3D clutter) */
+#cinemaUi{display:none!important}
+#cinemaScene{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;
+  background:radial-gradient(120% 70% at 50% 0%,#1b2438 0%,#0a0e18 55%,#05070d 100%);
+  color:#f3ead8;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+  padding:10px 10px calc(10px + env(safe-area-inset-bottom));box-sizing:border-box}
+#cinemaScene[hidden]{display:none!important}
+#sceneHead{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  max-width:980px;width:100%;margin:0 auto 8px}
+#sceneTitle{font-weight:800;font-size:17px;letter-spacing:.02em}
+#sceneExit{background:rgba(255,255,255,.08);color:#f3ead8;border:1px solid rgba(255,255,255,.18);
+  border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer}
+#sceneScreen{position:relative;width:min(100%,980px);margin:0 auto;aspect-ratio:16/9;
+  max-height:52dvh;background:#000;border-radius:10px;overflow:hidden;
+  box-shadow:0 0 0 2px rgba(120,170,255,.35),0 18px 60px rgba(90,140,255,.18)}
+#cinemaScene.view-manhinh #sceneScreen{max-height:62dvh;width:min(100%,1100px)}
+#cinemaScene.view-trucdien #sceneScreen{max-height:58dvh}
+#cinemaScene.view-toanrap #sceneScreen{max-height:44dvh}
+#sceneScreen #tvWrap{position:absolute!important;inset:0!important;width:100%!important;
+  height:100%!important;transform:none!important}
+#sceneScreen #tvScreen{width:100%!important;height:100%!important;aspect-ratio:auto!important}
+#sceneSeats{width:min(100%,980px);margin:10px auto 0;display:flex;flex-direction:column;gap:5px}
+#cinemaScene.view-manhinh #sceneSeats{display:none}
+.seat-row{display:flex;justify-content:center;gap:6px}
+.seat{flex:1;max-width:104px;height:34px;border-radius:9px 9px 5px 5px;position:relative;
+  background:linear-gradient(180deg,#8a2a38,#5d1a24);box-shadow:inset 0 -8px 0 rgba(0,0,0,.28)}
+.seat-row:nth-child(2) .seat{height:40px}
+.seat-row:nth-child(3) .seat{height:47px}
+.seat .who{position:absolute;left:50%;top:-17px;transform:translateX(-50%);
+  background:rgba(16,24,38,.92);border:1px solid rgba(255,181,157,.5);color:#ffd97a;
+  font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.seat.mine{outline:2px solid #ffd97a}
+#sceneRail{position:absolute;right:8px;top:110px;display:flex;flex-direction:column;gap:7px;z-index:3}
+#sceneRail button{background:rgba(16,24,38,.9);color:#f3ead8;border:1px solid rgba(255,181,157,.35);
+  border-radius:13px;padding:9px 6px;font-size:12.5px;font-weight:700;min-width:66px;cursor:pointer}
+#sceneControls{width:min(100%,980px);margin:8px auto 0}
+#sceneControls #playerBar{position:static!important;transform:none!important;width:100%!important;
+  left:auto!important;right:auto!important;bottom:auto!important}
+#sceneCamBar{display:flex;gap:7px;width:min(100%,980px);margin:8px auto 0}
+#sceneCamBar button{flex:1;background:rgba(16,24,38,.9);color:#f3ead8;
+  border:1px solid rgba(255,181,157,.35);border-radius:13px;padding:11px 4px;
+  font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+#sceneCamBar button.active{background:#7a2e3a;border-color:#ffb59d;color:#fff}
+#sceneChat{width:min(100%,980px);margin:8px auto 0}
+#sceneChat #chatForm{position:static!important;transform:none!important;width:100%!important;
+  left:auto!important;right:auto!important;bottom:auto!important}
+@media (max-width:759px){ #sceneRail{top:auto;bottom:190px} #sceneRail button{min-width:60px;padding:8px 4px} }
+
+/* Cinema hall perspective polish v34 */
+#sceneTitle{font-size:21px}
+#sceneTitle span{color:#e2574c}
+#sceneTitle small{display:block;font-size:9.5px;letter-spacing:.32em;color:#9fb4c2;margin-top:2px}
+#sceneScreen{transform:perspective(1100px) rotateX(1.5deg);
+  box-shadow:0 0 0 2px rgba(90,160,255,.55),0 0 42px rgba(70,130,255,.28),0 24px 70px rgba(0,0,0,.6)}
+#sceneSeats{transform:perspective(760px) rotateX(16deg);transform-origin:50% 0;
+  padding:16px 4px 6px;border-radius:14px;
+  background:
+    radial-gradient(circle at 12px 12px, rgba(110,90,200,.35) 2.2px, transparent 2.8px) 0 0/26px 26px,
+    linear-gradient(180deg,#141126,#0b0918);
+  transition:transform .45s ease,opacity .45s ease}
+#cinemaScene.view-toanrap #sceneSeats{transform:perspective(760px) rotateX(16deg) scale(1)}
+#cinemaScene.view-trucdien #sceneSeats{transform:perspective(760px) rotateX(16deg) scale(.82);opacity:.85}
+#cinemaScene.view-ghetoi #sceneSeats{transform:perspective(760px) rotateX(20deg) scale(1.12)}
+.seat{cursor:pointer;height:30px;border-radius:8px 8px 4px 4px;
+  background:linear-gradient(180deg,#a83242 0%,#7a2231 55%,#571824 100%);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.14),inset 0 -9px 0 rgba(0,0,0,.35),0 3px 5px rgba(0,0,0,.5)}
+.seat::before,.seat::after{content:"";position:absolute;bottom:2px;width:5px;height:62%;
+  background:#3d1018;border-radius:3px}
+.seat::before{left:1px}.seat::after{right:1px}
+.seat-row:nth-child(1){padding:0 34px;opacity:.92}
+.seat-row:nth-child(2){padding:0 26px}
+.seat-row:nth-child(3){padding:0 18px}
+.seat-row:nth-child(4){padding:0 10px}
+.seat-row:nth-child(5){padding:0 4px}
+.seat-row:nth-child(2) .seat{height:33px}
+.seat-row:nth-child(3) .seat{height:36px}
+.seat-row:nth-child(4) .seat{height:40px}
+.seat-row:nth-child(5) .seat{height:45px}
+.seat-row:nth-child(6) .seat{height:51px}
+.seat.taken{cursor:default}
+.seat .who{top:-19px;z-index:2}
+
+/* Scene proportion rebalance v35: screen first, seats compact, no overlaps */
+#cinemaScene{overflow:hidden}
+#sceneHead{flex:none;margin-bottom:6px}
+#sceneTitle{font-size:19px}
+#sceneScreen{flex:none;width:min(100%,980px);aspect-ratio:16/9;max-height:none!important}
+#cinemaScene.view-manhinh #sceneScreen{width:min(100%,1100px)}
+#sceneSeats{flex:none;margin-top:8px;padding:12px 4px 4px;gap:4px}
+.seat{height:19px}
+.seat-row:nth-child(2) .seat{height:21px}
+.seat-row:nth-child(3) .seat{height:23px}
+.seat-row:nth-child(4) .seat{height:26px}
+.seat-row:nth-child(5) .seat{height:29px}
+.seat-row:nth-child(6) .seat{height:33px}
+.seat .who{top:-16px;font-size:10.5px;padding:1px 7px}
+#sceneRail{position:static;flex-direction:row;width:min(100%,980px);margin:8px auto 0;gap:6px}
+#sceneRail button{flex:1;min-width:0;padding:8px 2px;font-size:12px;white-space:nowrap}
+#sceneControls{flex:none;margin-top:6px}
+#sceneControls #playerBar{padding:8px 10px}
+#sceneControls .pb-btn{padding:8px 4px;font-size:13px}
+#pbTitle{font-size:13.5px;margin-bottom:5px}
+#sceneCamBar{flex:none;margin-top:6px}
+#sceneCamBar button{padding:9px 2px;font-size:12.5px}
+#sceneChat{flex:none;margin-top:6px}
+@media (min-width:760px){
+  #sceneScreen{width:min(100%,calc((100dvh - 430px)*16/9),980px)}
+  .seat{height:24px}
+  .seat-row:nth-child(6) .seat{height:42px}
+}
+
+/* Three seat blocks with aisles v36 */
+.aisle{flex:.6;max-width:34px;align-self:stretch;border-radius:6px;
+  background:linear-gradient(180deg,rgba(90,140,255,.10),rgba(90,140,255,.03));
+  box-shadow:inset 2px 0 0 rgba(120,170,255,.25),inset -2px 0 0 rgba(120,170,255,.25)}
+
+/* Learned cinema package v37 */
+.seat{position:relative}
+.seat-num{position:absolute;left:0;right:0;bottom:1px;text-align:center;
+  font-size:8px;font-weight:700;color:rgba(255,220,220,.75);pointer-events:none}
+#seatPill{flex:none;align-self:center;margin-top:6px;padding:3px 12px;border-radius:999px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+  color:#e8e2d8;font-size:11px;font-weight:700}
+#cinemaScene.view-tumanhinh #sceneScreen{display:none}
+#cinemaScene.view-tumanhinh #sceneSeats{transform:perspective(760px) rotateX(-8deg) scale(1.06)}
+#cinemaScene.view-tumanhinh .seat{filter:brightness(1.25)}
+#cinemaScene.light #sceneSeats,#cinemaScene.light #sceneCamBar{display:none}
+#cinemaScene.light #sceneScreen{width:min(100%,calc((100dvh - 300px)*16/9))}
+#sceneRail button.active{background:#f5c518;color:#1a1408}
+
+/* Real 3D cinema v38 */
+#sceneScreen{display:none}
+#cinemaScene.light #sceneScreen{display:block}
+#cinemaScene.light #scene3dWrap{display:none}
+#scene3dWrap{position:relative;flex:1 1 auto;min-height:300px;width:100%;overflow:hidden;
+  background:#07040c;border-radius:14px}
+#scene3d,#scene3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#scene3dLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.name-pill3d{position:absolute;transform:translate(-50%,-100%);padding:2px 8px;border-radius:999px;
+  background:rgba(10,8,18,.78);border:1px solid rgba(255,255,255,.25);color:#fff;
+  font-size:10px;font-weight:700;white-space:nowrap}
+.name-pill3d.mine{border-color:#f5c518;color:#ffe9a8}
+#scene3dOverlay{position:absolute;inset:0;pointer-events:none}
+#scene3dOverlay #tvWrap{position:absolute!important;pointer-events:auto;margin:0!important}
+#scene3dOverlay #tvScreen{width:100%!important;height:100%!important;aspect-ratio:auto!important}
+#sceneSeats{display:none!important}
+
+#scene3dOverlay #tvBar,#cinemaScene.light #tvBar{display:none}
+#scene3dOverlay #tvWrap{overflow:hidden}
+
+/* Full-bleed cinema like reference v41 */
+#cinemaScene{padding:0!important;background:#050309}
+#scene3dWrap{position:absolute;inset:0;border-radius:0;min-height:0}
+#sceneHead{position:absolute;top:0;left:0;right:0;z-index:6;margin:0;
+  padding:10px 12px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,3,9,.75),transparent)}
+#sceneHead button{pointer-events:auto}
+#sceneTitle{font-size:19px}
+#sceneTitle small{display:none}
+#sceneRail{position:absolute;right:6px;top:76px;z-index:6;flex-direction:column;
+  width:auto;margin:0;gap:6px}
+#sceneRail button{flex:none;min-width:58px;padding:8px 4px;font-size:11.5px;
+  background:rgba(12,10,24,.82);border-radius:12px}
+#sceneControls{position:absolute;left:8px;right:72px;bottom:118px;z-index:6;width:auto;margin:0}
+#sceneControls #playerBar{padding:6px 8px;background:rgba(10,12,26,.78);
+  border:1px solid rgba(255,255,255,.14);border-radius:14px;backdrop-filter:blur(6px)}
+#sceneControls .pb-title{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sceneControls .pb-btn{padding:6px 2px;font-size:12px}
+#sceneCamBar{position:absolute;left:8px;right:8px;bottom:64px;z-index:6;width:auto;margin:0;gap:5px}
+#sceneCamBar button{padding:8px 2px;font-size:12px;background:rgba(12,10,24,.85);border-radius:999px}
+#seatPill{position:absolute;left:50%;transform:translateX(-50%);bottom:108px;z-index:6;margin:0;
+  background:rgba(12,10,24,.8);white-space:nowrap}
+#sceneChat{position:absolute;left:8px;right:8px;bottom:8px;z-index:6;width:auto;margin:0}
+#cinemaScene.light #sceneScreen{position:absolute;inset:64px 8px 190px;width:auto;margin:0}
+#cinemaScene.light #sceneScreen #tvWrap{inset:0!important}
+@media (min-width:760px){
+  #sceneControls{right:110px;bottom:126px}
+  #sceneRail button{min-width:72px}
+}
+
+#scene3dOverlay #tvWrap{right:auto!important;bottom:auto!important}
+#scene3dOverlay #tvScreen{border:none;border-radius:2px;box-shadow:none}
+#scene3dOverlay #tvWrap{min-width:0;max-width:none}
+#scene3dOverlay #tvPlaceholder{min-width:0}
+#scene3dOverlay .tv-ph-sub{white-space:normal;text-align:center;max-width:100%}
+
+#sceneCamBar{overflow-x:auto;scrollbar-width:none}
+#sceneCamBar button{flex:1 0 auto;padding:8px 10px}
+#sceneCamBar button{font-size:11px;padding:7px 6px}
+
+/* v51 tidy overlay */
+#sceneTitle{font-size:16px;opacity:.92}
+#sceneHead button{padding:6px 12px;font-size:12.5px;background:rgba(12,10,24,.72)}
+#sceneRail{top:64px;gap:5px}
+#sceneRail button{min-width:52px;padding:6px 3px;font-size:10.5px;
+  background:rgba(10,10,22,.68);border-color:rgba(255,255,255,.16)}
+#sceneControls{bottom:104px;right:64px}
+#sceneControls #playerBar{padding:5px 7px;background:rgba(8,10,20,.66)}
+#sceneControls .pb-title{font-size:11px}
+#sceneControls .pb-btn{padding:5px 2px;font-size:11px}
+#sceneCamBar{bottom:56px}
+#sceneCamBar button{font-size:10.5px;padding:6px 8px;background:rgba(10,10,22,.68)}
+#seatPill{bottom:96px;font-size:11px;padding:3px 10px}
+#sceneChat{bottom:6px}
+#sceneChat input{font-size:13px}
+
+/* v54 compact overlay, resist large system font */
+#cinemaScene{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#sceneTitle{font-size:14px!important}
+#sceneHead button{font-size:11px!important;padding:5px 10px!important}
+#sceneRail{top:56px!important;right:6px!important;gap:4px!important}
+#sceneRail button{min-width:44px!important;padding:5px 2px!important;font-size:9.5px!important;border-radius:9px!important}
+#sceneControls{bottom:96px!important;left:6px!important;right:56px!important}
+#sceneControls .pb-title{font-size:10px!important}
+#sceneControls .pb-btn{font-size:10px!important;padding:4px 2px!important}
+#sceneControls .pb-time{font-size:10px!important}
+#sceneCamBar{bottom:48px!important;gap:4px!important;padding:0 6px!important}
+#sceneCamBar button{font-size:9.5px!important;padding:5px 7px!important}
+#seatPill{bottom:84px!important;font-size:9.5px!important}
+#sceneChat{bottom:4px!important;left:6px!important;right:6px!important;gap:6px!important}
+#sceneChat input{font-size:12px!important;padding:8px 12px!important}
+#sceneChat button{font-size:12px!important;padding:8px 14px!important}
+
+/* v59 collapsible controls */
+#sceneControls{transform:translateY(16px);opacity:0;pointer-events:none;transition:transform .25s ease,opacity .25s ease}
+#sceneControls.open{transform:none;opacity:1;pointer-events:auto}
+#sceneRail button.active{border-color:#ffb36b;color:#ffd9a8}
+
+/* v60 PC proportions */
+@media (min-width:760px){
+  #sceneControls{left:50%!important;right:auto!important;transform:translate(-50%,16px);width:min(680px,86vw)}
+  #sceneControls.open{transform:translate(-50%,0)}
+  #sceneCamBar{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:92vw}
+  #sceneChat{left:50%!important;right:auto!important;transform:translateX(-50%);width:min(680px,92vw)}
+  #sceneRail button{min-width:64px!important;font-size:11px!important;padding:8px 4px!important}
+}
+
+/* v62 auto-hide chrome */
+#sceneHead,#sceneRail,#sceneCamBar,#seatPill{transition:opacity .4s ease}
+#cinemaScene.chrome-idle #sceneHead,
+#cinemaScene.chrome-idle #sceneRail,
+#cinemaScene.chrome-idle #sceneCamBar,
+#cinemaScene.chrome-idle #seatPill{opacity:0;pointer-events:none}
+#cinemaScene.chrome-idle #sceneChat{opacity:.45}
+#sceneChat{transition:opacity .4s ease}
+
+/* v63 PC chrome closer to reference proportions */
+@media (min-width:760px){
+  #sceneRail button{min-width:84px!important;padding:12px 8px!important;font-size:12px!important}
+  #sceneCamBar button{padding:10px 16px!important;font-size:13px!important}
+}
+
+/* v75 professional buttons (Opus) */
+#sceneRail{display:grid!important;grid-template-columns:repeat(2,56px);gap:8px;padding:10px;background:rgba(5,8,18,.55);border:1px solid rgba(255,255,255,.08);border-radius:16px;backdrop-filter:blur(10px)}
+#sceneRail button,#sceneCamBar button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:56px!important;height:56px;padding:6px!important;background:rgba(0,0,0,.72)!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:12px!important;color:#f2f2f2!important;font-size:10.5px!important;font-weight:500;letter-spacing:.02em;transition:background .15s,border-color .15s,color .15s}
+#sceneRail button .ic,#sceneCamBar button .ic{font-size:19px;line-height:1;color:#e8b84a}
+#sceneRail button:hover,#sceneCamBar button:hover{background:rgba(255,255,255,.10)!important;border-color:rgba(255,255,255,.16)!important}
+#sceneRail button.active,#sceneCamBar button.active{border:1.5px solid #e8b84a!important;background:rgba(232,184,74,.12)!important;color:#e8b84a!important}
+#sceneCamBar{display:flex;gap:8px;padding:8px;background:rgba(5,8,18,.55);border:1px solid rgba(255,255,255,.08);border-radius:16px;backdrop-filter:blur(10px);overflow-x:auto;scrollbar-width:none}
+@media(max-width:760px){#sceneRail{grid-template-columns:repeat(2,48px)}#sceneRail button,#sceneCamBar button{min-width:48px!important;height:50px;font-size:9.5px!important}}
+
+/* v78 bottom row: cam bar + chat same line */
+#sceneCamBar{bottom:10px!important;left:12px!important;right:auto!important;transform:none!important}
+#sceneChat{bottom:10px!important;left:372px!important;right:12px!important;transform:none!important;width:auto!important;align-items:center}
+#seatPill{bottom:86px!important;left:12px!important}
+@media(max-width:760px){#sceneCamBar{left:6px!important;bottom:58px!important}#sceneChat{left:6px!important;right:6px!important;bottom:6px!important}#seatPill{bottom:132px!important}}
+
+/* v80 clean buttons + chat */
+#sceneRail,#sceneCamBar{background:transparent!important;border:none!important;backdrop-filter:none!important;padding:0!important}
+#sceneRail button,#sceneCamBar button{background:rgba(24,16,32,.78)!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:16px!important;backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#sceneRail button .ic,#sceneCamBar button .ic{color:#f5f0e6}
+#sceneRail button.active,#sceneCamBar button.active{border-color:#e8b84a!important;color:#e8b84a!important;background:rgba(60,38,20,.82)!important}
+#sceneRail button.active .ic,#sceneCamBar button.active .ic{color:#e8b84a}
+#sceneChat{background:rgba(24,16,32,.78)!important;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 6px 6px 18px;backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(0,0,0,.35);height:64px;box-sizing:border-box}
+#sceneChat input{background:transparent!important;border:none!important;outline:none;color:#f5f0e6!important;font-size:15px!important}
+#sceneChat input::placeholder{color:rgba(245,240,230,.45)}
+#sceneChat button{border-radius:999px!important;background:#e8b84a!important;color:#1a1206!important;font-weight:700;border:none!important;height:52px;padding:0 26px!important}
+
+/* v81 centered compact bottom row */
+@media(min-width:761px){
+#sceneCamBar{left:calc(50% - 560px)!important}
+#sceneChat{left:calc(50% - 200px)!important;right:auto!important;width:760px!important}
+#seatPill{left:calc(50% - 560px)!important}
+}
+
+/* v82 mobile UX (Opus) */
+@media(max-width:760px){
+#cinemaScene{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#sceneRail{grid-template-columns:52px!important;right:8px!important;top:64px!important;gap:6px!important}
+#sceneRail button{width:52px!important;min-width:52px!important;height:52px!important;font-size:9px!important;white-space:nowrap;overflow:hidden}
+#sceneRail button .ic{font-size:17px}
+#sceneCamBar{left:6px!important;right:6px!important;bottom:62px!important;gap:6px!important}
+#sceneCamBar button{flex:1;min-width:0!important;height:52px!important;font-size:9px!important;white-space:nowrap;overflow:hidden;padding:4px 2px!important}
+#sceneCamBar button .ic{font-size:16px}
+#sceneChat{height:52px!important;bottom:6px!important}
+#sceneChat button{height:42px!important;padding:0 18px!important}
+#sceneChat input{font-size:13px!important}
+#seatPill{left:8px!important;bottom:122px!important;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+
+/* v83 UI above video overlay */
+#sceneRail,#sceneCamBar,#sceneChat,#sceneHead,#seatPill,#sceneControls{z-index:60!important}
+#scene3dOverlay{z-index:5!important}
+
+/* v85 controls panel clear of bottom bar */
+#sceneControls{bottom:128px!important}
+@media(max-width:760px){#sceneControls{bottom:128px!important;left:8px!important;right:8px!important;width:auto!important;transform:none!important}
+#sceneControls.open{transform:none!important}}
+
+/* v91 compact manager sheet */
+#tvSheet{max-height:88dvh!important;overflow-y:auto!important;padding:14px!important;font-size:13px!important}
+#tvSheet h2,#tvSheet h3{font-size:16px!important;margin:8px 0!important}
+#tvSheet button{min-height:40px!important;padding:8px 10px!important;font-size:13px!important;border-radius:10px!important}
+#tvSheet input,#tvSheet select{min-height:40px!important;font-size:13px!important;padding:8px 10px!important}
+#tvSheet .pb-now{font-size:13px!important;padding:10px!important}
+
+/* v92 seat map */
+#seatMap{position:fixed;inset:0;z-index:80;background:rgba(4,6,12,.72);display:flex;align-items:center;justify-content:center}
+#seatMap[hidden]{display:none!important}
+.sm-card{background:#0d1220;border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:16px;width:min(560px,94vw);max-height:92dvh;overflow:auto;color:#f5f0e6}
+.sm-head{display:flex;justify-content:space-between;align-items:center;font-size:17px;margin-bottom:10px}
+.sm-head button{background:none;border:0;color:#fff;font-size:18px}
+.sm-screen{text-align:center;letter-spacing:4px;font-size:11px;color:#9fd8ff;border-top:3px solid #39c2ff;border-radius:50% 50% 0 0/18px 18px 0 0;padding-top:8px;margin:4px 24px 14px}
+.sm-row{display:flex;align-items:center;gap:4px;margin:5px 0}
+.sm-row b{width:16px;font-size:11px;color:#cbb}
+.sm-seat{flex:1;aspect-ratio:1;border:0;border-radius:5px 5px 2px 2px;background:#b81f2e;color:#fff;font-size:9px;cursor:pointer;padding:0}
+.sm-seat.mine{background:#e8b84a;color:#23180a;font-weight:700}
+.sm-seat.taken{background:#3a3f52;color:#889;cursor:default}
+.sm-aisle{flex:.7}
+.sm-legend{display:flex;gap:16px;justify-content:center;font-size:12px;margin-top:12px}
+.sm-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.sm-free{background:#b81f2e}.sm-mine{background:#e8b84a}.sm-taken{background:#3a3f52}
+
+/* v96 manager compact tiers */
+.sheet-card{max-height:90dvh!important;padding:14px!important}
+.sheet-card h2{font-size:17px!important}
+.sheet-card h3{font-size:13px!important;margin:14px 0 6px!important;color:#ffd97a!important}
+#nowTitle{font-size:13px!important;padding:8px 10px!important;margin:6px 0 10px!important}
+.sheet-card .btn,.sheet-card button{min-height:44px!important;padding:8px 10px!important;font-size:13px!important;border-radius:10px!important}
+.sheet-card input,.sheet-card select{min-height:44px!important;padding:8px 10px!important;font-size:13px!important;margin-bottom:8px!important}
+.ctl-row{gap:6px!important}
+.seek-row{margin-top:6px!important;font-size:12px!important}
+
+.sheet-card .ctl-row:first-of-type,.sheet-card .seek-row{display:none!important}
+
+.ctl-transport,.sheet-card .seek-row{display:none!important}
+
+/* v101 chat visible in cinema */
+#chatLog{position:fixed!important;left:10px!important;bottom:190px!important;top:auto!important;z-index:70!important;max-width:78vw!important;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.chat-line{background:rgba(10,14,24,.82)!important;color:#fff!important;padding:7px 12px;border-radius:999px;font-size:13px;width:max-content;max-width:78vw}
+.chat-line b{color:#ffd97a}
+@media(max-width:760px){#chatLog{bottom:180px!important}}
+
+/* v105 waiting screen typography */
+#tvPlaceholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at center,#16233d,#0a1020 75%)}
+.tv-ph-title{font-size:64px!important;font-weight:300!important;letter-spacing:1px!important;color:#f5f0e6!important;text-align:center;line-height:1.15}
+.tv-ph-sub{font-size:26px!important;color:#c8d2e0!important;text-align:center}
+#tvOpenBtn{font-size:24px!important;padding:14px 42px!important;border-radius:999px!important;background:transparent!important;border:2px solid #e8b84a!important;color:#e8b84a!important}
+
+/* v106 lobby cinema */
+.bus-art{display:none!important}
+#lobby h1{font-size:32px!important;line-height:1.2!important;color:#f5f0e6!important}
+#lobby .tagline{font-size:15px!important}
+#previewCanvas{width:170px!important;height:170px!important}
+.custom-box{padding:12px!important}
+#createBtn{position:sticky;bottom:12px;z-index:5;height:54px;font-size:17px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+
+.custom-box{display:none!important}
+
+#roomPanel{position:fixed;inset:0;z-index:90;background:rgba(5,9,15,.7);display:flex;align-items:center;justify-content:center}
+#roomPanel[hidden]{display:none!important}
+.rp-card{background:#101827;border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:22px;width:min(320px,88vw);display:flex;flex-direction:column;gap:10px;color:#f5f0e6;text-align:center}
+.rp-card h3{margin:0;font-size:15px;color:#c8d2e0}
+#rpCode{font-size:40px;font-weight:800;letter-spacing:6px;color:#e8b84a}
+.rp-card button{min-height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(24,16,32,.85);color:#f5f0e6;font-size:15px}
+#rpCopyLink{background:#e8b84a;color:#241a08;font-weight:700;border:none}
+
+#seatPill{display:none!important}
+
+#sceneRail{height:auto!important;align-content:start!important;gap:6px!important}
+@media(max-width:760px){#sceneRail{gap:6px!important}}
+
+#scene3dOverlay #tvWrap{pointer-events:none!important}
+#tvPlaceholder{pointer-events:auto}
+#yt,#yt iframe,#hlsVideo{pointer-events:none!important}
+
+.sm-seat.couple{background:#6e0f1f;border:1px solid #dba94f}
