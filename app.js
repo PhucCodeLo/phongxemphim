@@ -310,24 +310,33 @@ function makeRelayConn(id, sendFn) {
 const relayTopic = (code, tail) => "chuyenxdem/v1/" + code + "/" + tail;
 
 function startHostRelay(code) {
-  connectMqtt(client => {
-    if (!client) return;
-    client.subscribe(relayTopic(code, "to-host"), { qos: 1 });
+  if (typeof mqtt === "undefined") return;
+  // Host listens on ALL brokers at once: a guest may land on any of them,
+  // and replies must go back through the same broker the hello came from.
+  MQTT_BROKERS.forEach(url => {
+    const client = mqtt.connect(url, {
+      clientId: "cxd-host-" + Math.random().toString(36).slice(2, 12),
+      connectTimeout: 8000, reconnectPeriod: 3000, clean: true,
+      will: { topic: relayTopic(code, "host-will"),
+        payload: JSON.stringify({ msg: { t: "host-bye" } }), qos: 1, retain: false },
+    });
+    client.on("connect", () => client.subscribe(relayTopic(code, "to-host"), { qos: 1 }));
+    client.on("error", () => {});
     client.on("message", (topic, payload) => {
       let env; try { env = JSON.parse(payload.toString()); } catch (e) { return; }
       if (!env || !env.from || !env.msg) return;
+      const reply = msg => {
+        try { client.publish(relayTopic(code, "to/" + env.from), JSON.stringify({ msg }), { qos: qosFor(msg), retain: false }); } catch (e) {}
+      };
       let conn = guestConns.get(env.from);
       if (!conn) {
         if (env.msg.t !== "hello") return;
-        conn = makeRelayConn(env.from, msg => {
-          try { client.publish(relayTopic(code, "to/" + env.from), JSON.stringify({ msg }), { qos: qosFor(msg), retain: false }); } catch (e) {}
-        });
+        conn = makeRelayConn(env.from, reply);
         setupGuestConn(conn);
-      }
+      } else conn.send = reply;
       conn._emit("data", env.msg);
     });
-  }, { topic: relayTopic(code, "host-will"),
-       payload: JSON.stringify({ msg: { t: "host-bye" } }), qos: 1, retain: false });
+  });
 }
 
 
