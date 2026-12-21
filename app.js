@@ -280,6 +280,7 @@ async function iceConfig() {
 const MQTT_BROKERS = ["wss://mqtt.eclipseprojects.io:443/mqtt", "wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
 const qosFor = msg => ["chat","tv","hello","welcome","join","bye","host-bye"].includes(msg && msg.t) ? 1 : 0;
 let mqttClient = null;
+let enteredViaRelay = false;
 function connectMqtt(onReady, will) {
   if (typeof mqtt === "undefined") { onReady(null); return; }
   let idx = 0, settled = false;
@@ -287,7 +288,7 @@ function connectMqtt(onReady, will) {
     if (idx >= MQTT_BROKERS.length) { if (!settled) { settled = true; onReady(null); } return; }
     const client = mqtt.connect(MQTT_BROKERS[idx++], {
       clientId: "cxd-" + Math.random().toString(36).slice(2, 12),
-      connectTimeout: 6000, reconnectPeriod: 0, clean: true,
+      connectTimeout: 6000, reconnectPeriod: 3000, clean: true,
       will: will || undefined,
     });
     const timer = setTimeout(() => { try { client.end(true); } catch (e) {} attempt(); }, 7000);
@@ -317,8 +318,6 @@ function startHostRelay(code) {
     const client = mqtt.connect(url, {
       clientId: "cxd-host-" + Math.random().toString(36).slice(2, 12),
       connectTimeout: 8000, reconnectPeriod: 3000, clean: true,
-      will: { topic: relayTopic(code, "host-will"),
-        payload: JSON.stringify({ msg: { t: "host-bye" } }), qos: 1, retain: false },
     });
     client.on("connect", () => client.subscribe(relayTopic(code, "to-host"), { qos: 1 }));
     client.on("error", () => {});
@@ -396,7 +395,7 @@ async function startGuest(code) {
       if (msg.t === "welcome" && !started) { done = true; setStatus(""); enterGame(msg); }
       else handleMsg(msg);
     });
-    hostConn.on("close", () => { if (started) { toast("Chủ phòng đã xuống xe. Anh/chị vẫn ở trên xe một mình."); role = "solo"; } });
+    hostConn.on("close", () => { if (started && !enteredViaRelay) { toast("Chủ phòng đã xuống xe. Anh/chị vẫn ở trên xe một mình."); role = "solo"; } });
     hostConn.on("error", () => fail("Kết nối tới phòng bị lỗi, thử lại nhé."));
   });
   peer.on("error", err => {
@@ -430,7 +429,7 @@ function startGuestRelay(code, fail, markDone) {
       const msg = env && env.msg;
       if (!msg) return;
       if (msg.t === "welcome" && !started) {
-        markDone(); setStatus("");
+        markDone(); enteredViaRelay = true; setStatus("");
         // welcome.yourId must match our relay id for host addressing
         msg.yourId = myGuestId;
         enterGame(msg);
@@ -440,8 +439,7 @@ function startGuestRelay(code, fail, markDone) {
     setTimeout(() => {
       if (!started) fail("Không thấy phòng " + code + ". Kiểm tra mã, chủ phòng phải đang mở xe và cả hai máy đã đóng tab cũ mở lại bản mới nhất.");
     }, 20000);
-  }, { topic: relayTopic(code, "to-host"),
-       payload: JSON.stringify({ from: myGuestId, msg: { t: "bye" } }), qos: 1, retain: false });
+  });
 }
 
 function setupGuestConn(conn) {
