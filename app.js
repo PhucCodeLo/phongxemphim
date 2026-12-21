@@ -277,7 +277,8 @@ async function iceConfig() {
   return { iceServers: servers, iceCandidatePoolSize: 4 };
 }
 
-const MQTT_BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
+const MQTT_BROKERS = ["wss://mqtt.eclipseprojects.io:443/mqtt", "wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"];
+const qosFor = msg => ["chat","tv","hello","welcome","join","bye","host-bye"].includes(msg && msg.t) ? 1 : 0;
 let mqttClient = null;
 function connectMqtt(onReady, will) {
   if (typeof mqtt === "undefined") { onReady(null); return; }
@@ -311,7 +312,7 @@ const relayTopic = (code, tail) => "chuyenxdem/v1/" + code + "/" + tail;
 function startHostRelay(code) {
   connectMqtt(client => {
     if (!client) return;
-    client.subscribe(relayTopic(code, "to-host"), { qos: 0 });
+    client.subscribe(relayTopic(code, "to-host"), { qos: 1 });
     client.on("message", (topic, payload) => {
       let env; try { env = JSON.parse(payload.toString()); } catch (e) { return; }
       if (!env || !env.from || !env.msg) return;
@@ -319,14 +320,14 @@ function startHostRelay(code) {
       if (!conn) {
         if (env.msg.t !== "hello") return;
         conn = makeRelayConn(env.from, msg => {
-          try { client.publish(relayTopic(code, "to/" + env.from), JSON.stringify({ msg }), { qos: 0 }); } catch (e) {}
+          try { client.publish(relayTopic(code, "to/" + env.from), JSON.stringify({ msg }), { qos: qosFor(msg), retain: false }); } catch (e) {}
         });
         setupGuestConn(conn);
       }
       conn._emit("data", env.msg);
     });
   }, { topic: relayTopic(code, "host-will"),
-       payload: JSON.stringify({ msg: { t: "host-bye" } }), qos: 0, retain: false });
+       payload: JSON.stringify({ msg: { t: "host-bye" } }), qos: 1, retain: false });
 }
 
 
@@ -404,12 +405,12 @@ function startGuestRelay(code, fail, markDone) {
   setStatus("Đang nối máy chủ trung chuyển dự phòng…");
   connectMqtt(client => {
     if (!client) { fail("Không kết nối được tới phòng " + code + ". Kiểm tra mã, chủ phòng phải đang mở xe và đã đóng tab cũ mở lại bản mới."); return; }
-    client.subscribe(relayTopic(code, "host-will"), { qos: 0 });
+    client.subscribe(relayTopic(code, "host-will"), { qos: 1 });
     hostConn = makeRelayConn("host", msg => {
       try { client.publish(relayTopic(code, "to-host"),
-        JSON.stringify({ from: myGuestId, msg }), { qos: 0 }); } catch (e) {}
+        JSON.stringify({ from: myGuestId, msg }), { qos: qosFor(msg), retain: false }); } catch (e) {}
     });
-    client.subscribe(relayTopic(code, "to/" + myGuestId), { qos: 0 }, () => {
+    client.subscribe(relayTopic(code, "to/" + myGuestId), { qos: 1 }, () => {
       setStatus("Đã nối trung chuyển, đang chờ chủ phòng trả lời…");
       const hello = () => hostConn.send({ t: "hello", name: myName(), color: myColor, look: myLook });
       hello();
@@ -431,7 +432,7 @@ function startGuestRelay(code, fail, markDone) {
       if (!started) fail("Không thấy phòng " + code + ". Kiểm tra mã, chủ phòng phải đang mở xe và cả hai máy đã đóng tab cũ mở lại bản mới nhất.");
     }, 20000);
   }, { topic: relayTopic(code, "to-host"),
-       payload: JSON.stringify({ from: myGuestId, msg: { t: "bye" } }), qos: 0, retain: false });
+       payload: JSON.stringify({ from: myGuestId, msg: { t: "bye" } }), qos: 1, retain: false });
 }
 
 function setupGuestConn(conn) {
