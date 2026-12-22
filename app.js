@@ -132,7 +132,7 @@ function updateRemoteTarget(p, x, y, ang, moving, sitting) {
 }
 function publicPlayer(p, withLook) {
   const o = { id: p.id, name: p.name, color: p.color, x: Math.round(p.x), y: Math.round(p.y),
-    ang: p.ang, moving: p.moving, sitting: p.sitting };
+    ang: p.ang, moving: p.moving, sitting: p.sitting, seat: p.seat };
   if (withLook) o.look = p.look;
   return o;
 }
@@ -384,7 +384,7 @@ async function startGuest(code) {
       setStatus("Đang thử đường trung chuyển dự phòng song song…");
       tryRelay();
     }
-  }, 3500);
+  }, 1200);
   peer.on("open", () => {
     peer.on("call", answerVoice);
     const directConn = peer.connect(peerIdFor(code), { reliable: true });
@@ -392,7 +392,7 @@ async function startGuest(code) {
     if (directConn.peerConnection) directConn.peerConnection.addEventListener("iceconnectionstatechange", () => {
       if (!started) setStatus("Đang bắt tay trực tiếp: " + directConn.peerConnection.iceConnectionState + "…");
     });
-    directConn.on("open", () => { if (!enteredViaRelay) directConn.send({ t: "hello", name: myName(), color: myColor, look: myLook }); });
+    directConn.on("open", () => { if (!enteredViaRelay) directConn.send({ t: "hello", name: myName(), color: myColor, look: myLook, seat: mySeatIdx }); });
     directConn.on("data", msg => {
       if (msg.t === "welcome" && !started) { done = true; hostConn = directConn; setStatus(""); enterGame(msg); }
       else if (!enteredViaRelay) handleMsg(msg);
@@ -422,7 +422,7 @@ function startGuestRelay(code, fail, markDone) {
     });
     client.subscribe(relayTopic(code, "to/" + myGuestId), { qos: 1 }, () => {
       setStatus("Đã nối trung chuyển, đang chờ chủ phòng trả lời…");
-      const hello = () => hostConn.send({ t: "hello", name: myName(), color: myColor, look: myLook });
+      const hello = () => hostConn.send({ t: "hello", name: myName(), color: myColor, look: myLook, seat: mySeatIdx });
       hello();
       const helloTimer = setInterval(() => { if (started) clearInterval(helloTimer); else hello(); }, 2000);
     });
@@ -454,7 +454,7 @@ function setupGuestConn(conn) {
       if (players.size >= 8) { conn.send({ t: "full" }); setTimeout(() => conn.close(), 300); return; }
       const p = makePlayer(conn.peer, String(msg.name || "Khách").slice(0, 16), msg.color || COLORS[0],
         380 + (Math.random() * 60 - 30), 865, msg.look);
-      players.set(conn.peer, p);
+      p.seat = msg.seat; players.set(conn.peer, p);
       guestConns.set(conn.peer, conn);
       conn.send({ t: "welcome", yourId: conn.peer,
         players: [...players.values()].map(p => publicPlayer(p, true)), tv: tvState, scene: sceneIdx,
@@ -464,7 +464,7 @@ function setupGuestConn(conn) {
       updateCount();
     } else if (msg.t === "pos") {
       const p = players.get(conn.peer);
-      if (p) updateRemoteTarget(p, msg.x, msg.y, msg.ang, msg.moving, msg.sitting);
+      if (p) { updateRemoteTarget(p, msg.x, msg.y, msg.ang, msg.moving, msg.sitting); if (msg.seat != null) p.seat = msg.seat; }
     } else {
       msg.from = conn.peer;
       handleMsg(msg);
@@ -498,7 +498,7 @@ function handleMsg(msg) {
     case "join": {
       if (msg.player.id === me.id || players.has(msg.player.id)) break;
       const p = makePlayer(msg.player.id, msg.player.name, msg.player.color, msg.player.x, msg.player.y, msg.player.look);
-      p.sitting = msg.player.sitting; p.ang = p.targetAng = msg.player.ang ?? Math.PI;
+      p.sitting = msg.player.sitting; p.seat = msg.player.seat; p.ang = p.targetAng = msg.player.ang ?? Math.PI;
       players.set(p.id, p);
       addChatLine("", p.name + " vừa lên xe"); updateCount(); break;
     }
@@ -512,7 +512,7 @@ function handleMsg(msg) {
         if (sp.id === me.id) return;
         let p = players.get(sp.id);
         if (!p) { p = makePlayer(sp.id, sp.name, sp.color, sp.x, sp.y); players.set(sp.id, p); updateCount(); }
-        updateRemoteTarget(p, sp.x, sp.y, sp.ang, sp.moving, sp.sitting);
+        updateRemoteTarget(p, sp.x, sp.y, sp.ang, sp.moving, sp.sitting); if (sp.seat != null) p.seat = sp.seat;
       });
       break;
     }
@@ -969,6 +969,9 @@ function applyTv(msg, isMine) {
       if (Math.abs(cur - msg.time) > 1.6) ytPlayer.seekTo(msg.time, true);
       if (msg.action === "pause") ytPlayer.pauseVideo(); else ytPlayer.playVideo();
     }
+  } else if (msg.action === "sync" && role === "guest" && msg.stream && tvState.stream !== msg.stream) {
+    tvState = Object.assign({}, tvState, { videoId: null, source: "hls", stream: msg.stream, playing: true, title: msg.title || "" });
+    loadHls(msg.stream, [], Date.now(), msg.time || 0);
   } else if (msg.action === "sync" && role === "guest" && isHls()) {
     const v = hlsVideo();
     if (msg.playing && Math.abs((v.currentTime || 0) - msg.time) > 2.4) {
@@ -1003,7 +1006,7 @@ function tvPoll() {
     const v = hlsVideo();
     if (role === "host" && guestConns.size && !v.paused) {
       tvState.time = v.currentTime || 0; tvState.playing = true; tvState.updatedAt = Date.now();
-      broadcast({ t: "tv", action: "sync", time: tvState.time, playing: true });
+      broadcast({ t: "tv", action: "sync", time: tvState.time, playing: true, stream: tvState.stream, title: tvState.title });
     }
     updatePlayerUi();
     return;
@@ -1537,17 +1540,22 @@ function closeCinemaScene(silent) {
   if (!silent) sceneSuppressed = true;
 }
 let mySeatIdx = 62;
+function seatAssignments() {
+  if (me) me.seat = mySeatIdx;
+  const others = [...players.values()].filter(p => p.id !== me.id);
+  const seatOf = new Map([[mySeatIdx, me]]);
+  let next = 8;
+  others.forEach(p => {
+    let idx = (p.seat != null && p.seat >= 0 && p.seat < 120 && !seatOf.has(p.seat)) ? p.seat : null;
+    if (idx == null) { while (seatOf.has(next)) next++; idx = next++; }
+    seatOf.set(idx, p);
+  });
+  return seatOf;
+}
 function renderSceneSeats() {
   const box = $("#sceneSeats");
   if (!box || !sceneOpen) return;
-  const others = [...players.values()].filter(p => p.id !== me.id);
-  const seatOf = new Map();
-  seatOf.set(mySeatIdx, me);
-  let next = 8;
-  others.forEach(p => {
-    while (next === mySeatIdx) next++;
-    seatOf.set(next++, p);
-  });
+  const seatOf = seatAssignments();
   box.innerHTML = "";
   let idx = 0;
   [14, 14, 14, 14, 14, 14, 14, 14].forEach((count, r) => {
@@ -1737,7 +1745,7 @@ function netTick() {
   let msg = null;
   if (role === "guest" && hostConn && hostConn.open) {
     msg = { t: "pos", x: Math.round(me.x), y: Math.round(me.y),
-      ang: Math.round(me.ang * 100) / 100, moving: me.moving, sitting: me.sitting };
+      ang: Math.round(me.ang * 100) / 100, moving: me.moving, sitting: me.sitting, seat: mySeatIdx };
   } else if (role === "host" && guestConns.size) {
     msg = { t: "snapshot", players: [...players.values()].map(p => {
       const o = publicPlayer(p); o.ang = Math.round(o.ang * 100) / 100; return o; }) };
@@ -3316,8 +3324,7 @@ const C3_PRESETS = {
 };
 function openSeatMap() {
   const grid = $("#smGrid"); grid.innerHTML = "";
-  const taken = new Set(); let next = 8;
-  [...players.values()].filter(p => p.id !== me.id).forEach(() => { while (next === mySeatIdx) next++; taken.add(next++); });
+  const taken = new Set([...seatAssignments().keys()].filter(i => i !== mySeatIdx));
   for (let r = 0; r < 8; r++) {
     const row = document.createElement("div"); row.className = "sm-row";
     row.innerHTML = "<b>" + "ABCDEFGH"[r] + "</b>";
@@ -3515,9 +3522,7 @@ function walkToSeat3d(idx) {
 }
 function updateAvatars3d(dt, t) {
   if (!c3.avatars) c3.avatars = new Map();
-  const others = [...players.values()].filter(p => p.id !== me.id);
-  const seatOf = new Map([[mySeatIdx, me]]); let next = 8;
-  others.forEach(p => { while (next === mySeatIdx) next++; seatOf.set(next++, p); });
+  const seatOf = seatAssignments();
   const alive = new Set();
   seatOf.forEach((p, idx) => {
     alive.add(p.id);
@@ -3569,10 +3574,7 @@ function updateAvatars3d(dt, t) {
 function placeCinema3dLabels(w, h) {
   const box = $("#scene3dLabels");
   if (!box) return;
-  const others = [...players.values()].filter(p => p.id !== me.id);
-  const seatOf = new Map([[mySeatIdx, me]]);
-  let next = 8;
-  others.forEach(p => { while (next === mySeatIdx) next++; seatOf.set(next++, p); });
+  const seatOf = seatAssignments();
   c3.seatPos.forEach((sp, i) => sp.ring.visible = seatOf.has(i));
   const key = [...seatOf.entries()].map(([i, p]) => i + ":" + (p.name || "")).join("|");
   if (box.dataset.key !== key) {
