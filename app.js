@@ -386,17 +386,19 @@ async function startGuest(code) {
     }
   }, 3500);
   peer.on("open", () => {
-    peer.on("call", answerVoice); hostConn = peer.connect(peerIdFor(code), { reliable: true });
-    if (hostConn.peerConnection) hostConn.peerConnection.addEventListener("iceconnectionstatechange", () => {
-      if (!started) setStatus("Đang bắt tay trực tiếp: " + hostConn.peerConnection.iceConnectionState + "…");
+    peer.on("call", answerVoice);
+    const directConn = peer.connect(peerIdFor(code), { reliable: true });
+    if (!relayAttempted) hostConn = directConn;
+    if (directConn.peerConnection) directConn.peerConnection.addEventListener("iceconnectionstatechange", () => {
+      if (!started) setStatus("Đang bắt tay trực tiếp: " + directConn.peerConnection.iceConnectionState + "…");
     });
-    hostConn.on("open", () => hostConn.send({ t: "hello", name: myName(), color: myColor, look: myLook }));
-    hostConn.on("data", msg => {
-      if (msg.t === "welcome" && !started) { done = true; setStatus(""); enterGame(msg); }
-      else handleMsg(msg);
+    directConn.on("open", () => { if (!enteredViaRelay) directConn.send({ t: "hello", name: myName(), color: myColor, look: myLook }); });
+    directConn.on("data", msg => {
+      if (msg.t === "welcome" && !started) { done = true; hostConn = directConn; setStatus(""); enterGame(msg); }
+      else if (!enteredViaRelay) handleMsg(msg);
     });
-    hostConn.on("close", () => { if (started && !enteredViaRelay) { toast("Chủ phòng đã xuống xe. Anh/chị vẫn ở trên xe một mình."); role = "solo"; } });
-    hostConn.on("error", () => fail("Kết nối tới phòng bị lỗi, thử lại nhé."));
+    directConn.on("close", () => { if (started && !enteredViaRelay) { toast("Chủ phòng đã xuống xe. Anh/chị vẫn ở trên xe một mình."); role = "solo"; } });
+    directConn.on("error", () => fail("Kết nối tới phòng bị lỗi, thử lại nhé."));
   });
   peer.on("error", err => {
     if (done || started) return;
@@ -870,6 +872,7 @@ function loadHls(stream, subs, startAt, seekTo) {
     hlsInstance.loadSource(stream);
     hlsInstance.attachMedia(v);
   } else {
+    v.removeAttribute("crossorigin");
     v.src = stream;
   }
   v.playbackRate = tvState.rate || 1;
@@ -881,7 +884,8 @@ function loadHls(stream, subs, startAt, seekTo) {
     if (seekTo) { try { v.currentTime = seekTo; } catch (e) {} }
     v.play().catch(() => {
       v.muted = true;
-      v.play().then(() => toast("Chạm vào TV để bật tiếng phim nhé.")).catch(() => {});
+      v.play().then(() => toast("Phim đang phát không tiếng, bấm nút Bật tiếng trên màn hình nhé."))
+        .catch(() => { const b = $("#tapPlayBtn"); if (b) b.hidden = false; });
     });
   }, wait);
 }
@@ -3613,3 +3617,9 @@ $("#rpCopyLink").onclick = async () => { const link = location.origin + location
 
 $("#ctrlBtn").onclick = () => { const c = $("#sceneControls"); c.classList.toggle("open");
   $("#ctrlBtn").classList.toggle("active", c.classList.contains("open")); };
+
+const tapPlayBtn = $("#tapPlayBtn");
+if (tapPlayBtn) tapPlayBtn.onclick = () => {
+  const v = hlsVideo(); v.muted = false;
+  v.play().then(() => { tapPlayBtn.hidden = true; }).catch(() => {});
+};
